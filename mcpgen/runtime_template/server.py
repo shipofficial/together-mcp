@@ -4,7 +4,7 @@ Safety: read-only by default. {P}_ENABLE_WRITES=1 enables write tools; {P}_ENABL
 enables destructive tools. Transports: stdio (default) and Streamable HTTP (--transport http).
 """
 from __future__ import annotations
-import argparse, asyncio, base64, json, logging, os, random, sys, time
+import argparse, asyncio, base64, json, logging, os, random, re, sys, time
 from importlib import resources
 from typing import Any
 from urllib.parse import quote
@@ -161,6 +161,61 @@ def _prune(obj, drop: set, max_items: int, depth=0):
     return obj
 
 
+PAGINATION_ARGS = ("cursor", "page_token", "pagetoken", "next_cursor", "starting_after", "ending_before", "after", "before",
+                   "offset", "page", "page_number", "pagenumber", "limit", "per_page", "perpage", "page_size", "pagesize", "count", "take", "skip", "top")
+PAGINATION_KEYS = ("paging", "pagination", "next", "next_cursor", "nextcursor", "next_page", "nextpage", "has_more", "hasmore", "cursor",
+                   "total", "total_count", "totalcount", "count", "page", "pages", "offset", "limit", "links", "_links", "meta")
+
+
+def pagination_hint(tool: dict) -> str:
+    props = (tool.get("inputSchema") or {}).get("properties") or {}
+    args = [a for a in props if a.lower().replace("-", "_") in PAGINATION_ARGS or a.lower().endswith(("_cursor", "page_size", "per_page"))]
+    if args:
+        return "Narrow the request or page through results with: " + ", ".join(args) + "."
+    return "Narrow the request with this tool's filter arguments (this endpoint has no pagination parameters)."
+
+
+def _shrink_strings(obj, n):
+    if isinstance(obj, str): return obj if len(obj) <= n else obj[:n] + "…"
+    if isinstance(obj, dict): return {k: _shrink_strings(v, n) for k, v in obj.items()}
+    if isinstance(obj, list): return [_shrink_strings(x, n) for x in obj]
+    return obj
+
+
+def _cap_lists(obj, n):
+    if isinstance(obj, dict): return {k: _cap_lists(v, n) for k, v in obj.items()}
+    if isinstance(obj, list):
+        if obj and isinstance(obj[-1], dict) and set(obj[-1]) == {"_truncated"}: obj = obj[:-1]
+        items = [_cap_lists(x, n) for x in obj[:n]]
+        if len(obj) > n: items.append({"_truncated": f"{len(obj) - n} more items omitted; paginate or filter"})
+        return items
+    return obj
+
+
+def _dumps(o): return json.dumps(o, ensure_ascii=False, separators=(",", ":"))
+
+
+def fit_body(body, tool: dict, limit: int) -> str:
+    """Serialize body to at most ~limit chars, ALWAYS as valid JSON. Oversized bodies are shrunk (fewer list items, shorter strings)
+    and wrapped in {"truncated": {...}, "data": ...} so the agent knows data was dropped and how to get the rest."""
+    text = _dumps(body)
+    if len(text) <= limit: return text
+    original = len(text)
+    page = {k: v for k, v in body.items() if k.lower() in PAGINATION_KEYS and len(_dumps(v)) < 2000} if isinstance(body, dict) else {}
+    info = {"original_chars": original, "reason": f"response exceeded {limit} characters", "hint": pagination_hint(tool)}
+    if page: info["upstream_pagination"] = page
+    cand = body
+    for n in (25, 10, 5, 3, 1):
+        for sl in (None, 500, 200, 80):
+            cand = _cap_lists(body, n)
+            if sl: cand = _shrink_strings(cand, sl)
+            out = _dumps({"truncated": {**info, "items_per_list": n, **({"strings_cut_at": sl} if sl else {})}, "data": cand})
+            if len(out) <= limit: return out
+    # last resort: a valid-JSON string preview of the serialized body
+    budget = max(200, limit - len(_dumps({"truncated": info})) - 100)
+    return _dumps({"truncated": {**info, "mode": "text_preview"}, "preview": text[:budget]})
+
+
 def shape_response(r: httpx.Response, tool: dict, cfg: Config) -> types.CallToolResult:
     ctype = r.headers.get("content-type", "")
     if r.status_code == 204 or not r.content:
@@ -172,10 +227,19 @@ def shape_response(r: httpx.Response, tool: dict, cfg: Config) -> types.CallTool
         body = {"text": r.text}
     else:
         body = {"binary": True, "content_type": ctype, "bytes": len(r.content)}
-    text = json.dumps(body, ensure_ascii=False, separators=(",", ":"))
-    if len(text) > cfg.max_response_chars:
-        text = text[: cfg.max_response_chars] + f'… [truncated {len(text) - cfg.max_response_chars} chars; use filters/pagination]'
+    text = fit_body(body, tool, cfg.max_response_chars)
     return types.CallToolResult(content=[types.TextContent(type="text", text=text)], is_error=False)
+
+
+def coerce_args(args: dict, schema: dict) -> dict:
+    """Lenient input: numeric strings for integer/number params (e.g. "71") become numbers before validation."""
+    props = (schema or {}).get("properties") or {}
+    out = dict(args)
+    for k, v in args.items():
+        t = (props.get(k) or {}).get("type")
+        if isinstance(v, str) and t == "integer" and re.fullmatch(r"-?\d+", v.strip()): out[k] = int(v.strip())
+        elif isinstance(v, str) and t == "number" and re.fullmatch(r"-?\d+(\.\d+)?", v.strip()): out[k] = float(v.strip())
+    return out
 
 
 # ---------------------------------------------------------------- request execution
@@ -235,6 +299,7 @@ class Runtime:
         if not self.cfg.allowed(tool):
             need = f"{P}_ENABLE_WRITES=1" + (f" and {P}_ENABLE_DESTRUCTIVE=1" if tool["tier"] == "destructive" else "")
             return error_result("tool_disabled", f"{name} is a {tool['tier']} tool and the server runs in safe mode.", hint=f"An operator must set {need}.")
+        args = coerce_args(args, tool["inputSchema"])
         try:
             jsonschema.validate(args, tool["inputSchema"])
         except jsonschema.ValidationError as e:

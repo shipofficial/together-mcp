@@ -8,7 +8,7 @@ env_prefix: TOGETHER
 tool_prefix: together
 timeout_s: 120          # chat completions and fine-tune creation can be slow
 repository: https://github.com/shipofficial/together-mcp
-registry_name: io.github.shipofficial/together-mcp
+registry_name: dev.shipofficial/together
 notice: "Unofficial demo server. Not affiliated with or endorsed by Together AI."
 instructions: >-
   Together AI hosts open-source models for inference, fine-tuning, batch processing and dedicated deployments.

@@ -1,75 +1,24 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.shipofficial/together-mcp",
+  "name": "dev.shipofficial/together",
   "title": "Together AI",
-  "description": "Curated Together AI API tools for AI agents",
+  "description": "Curated Together AI API tools for AI agents (unofficial, read-only by default)",
   "version": "0.1.0",
+  "websiteUrl": "https://shipofficial.dev",
   "repository": {
     "url": "https://github.com/shipofficial/together-mcp",
     "source": "github"
   },
-  "packages": [
+  "remotes": [
     {
-      "registryType": "pypi",
-      "identifier": "together-mcp",
-      "version": "0.1.0",
-      "transport": {
-        "type": "stdio"
-      },
-      "environmentVariables": [
+      "type": "streamable-http",
+      "url": "https://mcp.shipofficial.dev/together/mcp",
+      "headers": [
         {
-          "name": "TOGETHER_API_KEY",
-          "description": "bearer credential",
+          "name": "X-Upstream-Together-Api-Key",
+          "description": "Your Together AI api key (bearer auth). Forwarded to the vendor per request; never stored or logged.",
           "isRequired": true,
           "isSecret": true
-        },
-        {
-          "name": "TOGETHER_BASE_URL",
-          "description": "Override API base URL (default https://api.together.ai)",
-          "isRequired": false,
-          "isSecret": false
-        },
-        {
-          "name": "TOGETHER_ENABLE_WRITES",
-          "description": "1 = expose write tools (default 0: read-only)",
-          "isRequired": false,
-          "isSecret": false
-        },
-        {
-          "name": "TOGETHER_ENABLE_DESTRUCTIVE",
-          "description": "1 = also expose destructive tools (requires ENABLE_WRITES=1)",
-          "isRequired": false,
-          "isSecret": false
-        },
-        {
-          "name": "TOGETHER_TIMEOUT_S",
-          "description": "Upstream request timeout seconds (default 120)",
-          "isRequired": false,
-          "isSecret": false
-        },
-        {
-          "name": "TOGETHER_MAX_RETRIES",
-          "description": "Retries on 429/5xx with exponential backoff (default 3)",
-          "isRequired": false,
-          "isSecret": false
-        },
-        {
-          "name": "TOGETHER_RATE_LIMIT_RPS",
-          "description": "Client-side rate limit (default off)",
-          "isRequired": false,
-          "isSecret": false
-        },
-        {
-          "name": "TOGETHER_HTTP_BEARER_TOKEN",
-          "description": "HTTP mode: require this bearer token from MCP clients",
-          "isRequired": false,
-          "isSecret": true
-        },
-        {
-          "name": "TOGETHER_CREDENTIAL_PASSTHROUGH",
-          "description": "HTTP mode: 1 = read upstream creds per request from X-Upstream-<ENV-NAME> headers",
-          "isRequired": false,
-          "isSecret": false
         }
       ]
     }

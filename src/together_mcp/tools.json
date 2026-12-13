@@ -1294,7 +1294,7 @@
   }
  ],
  "source": {
-  "source": "https://docs.together.ai/openapi.yaml",
+  "source": "demos/together/spec/openapi.yaml",
   "raw_sha256": "b35a14d1ffb3b2825f7fa558f1614a0ecb0927b73ae8ae849a467d226814de5d",
   "canonical_sha256": "f5e83175794659e2a2e737996300c6d8c5bd6a65ff1d2f90a8761fc35f2b7a7a",
   "bytes": 1043169,

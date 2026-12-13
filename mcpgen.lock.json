@@ -1,7 +1,7 @@
 {
  "generator": "mcpgen 0.1.0",
  "spec": {
-  "source": "https://docs.together.ai/openapi.yaml",
+  "source": "demos/together/spec/openapi.yaml",
   "raw_sha256": "b35a14d1ffb3b2825f7fa558f1614a0ecb0927b73ae8ae849a467d226814de5d",
   "canonical_sha256": "f5e83175794659e2a2e737996300c6d8c5bd6a65ff1d2f90a8761fc35f2b7a7a",
   "bytes": 1043169,
@@ -17,6 +17,6 @@
    "capped_enums": 0
   }
  },
- "curation_sha256": "c8e4e80f91999134f0405589808c7bd6c68f3bde3f387bd57125d117559efd13",
+ "curation_sha256": "507f40c9d64ffa84a8a0f56bf5c61266262cf757eae4678b6341517e0e128e37",
  "manifest_sha256": "27c311c8b8f5bc48e84500174f3d9f7758b65c0bbaf3719c46022d0438807c43"
 }

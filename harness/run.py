@@ -95,7 +95,8 @@ def static_checks(R, server_dir: Path, manifest):
         R.add("packaging", f"{f} present", (server_dir / f).exists())
     try:
         sj = json.loads((server_dir / "server.json").read_text())
-        ok = all(k in sj for k in ("name", "description", "version", "packages")) and "/" in sj["name"] and len(sj["description"]) <= 100
+        ok = all(k in sj for k in ("name", "description", "version")) and ("packages" in sj or "remotes" in sj) and "/" in sj["name"] and len(sj["description"]) <= 100
+        ok = ok and all(r.get("type") in ("streamable-http", "sse") and r.get("url", "").startswith("https://") for r in sj.get("remotes", []))
         R.add("packaging", "server.json registry metadata valid", ok, sj.get("name"))
     except Exception as e:
         R.add("packaging", "server.json registry metadata valid", False, e)

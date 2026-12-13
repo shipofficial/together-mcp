@@ -208,7 +208,17 @@ def normalize_spec(spec: dict) -> None:
         for m, op in item.items():
             if m not in HTTP_METHODS or not isinstance(op, dict): continue
             ps = [p for p in op.get("parameters", []) if not (isinstance(p, dict) and p.get("in") == "header" and not p.get("name"))]
-            have = {p.get("name") for p in ps + item.get("parameters", []) if isinstance(p, dict) and p.get("in") == "path"}
+            def _d(p):  # resolve $ref'd parameters so they are not mistaken for missing (bug: integer ids became strings)
+                seen = 0
+                while isinstance(p, dict) and "$ref" in p and seen < 20:
+                    try:
+                        node = spec
+                        for part in p["$ref"][2:].split("/"): node = node[part.replace("~1", "/").replace("~0", "~")]
+                        p = node
+                    except Exception: break
+                    seen += 1
+                return p
+            have = {_d(p).get("name") for p in ps + item.get("parameters", []) if isinstance(_d(p), dict) and _d(p).get("in") == "path"}
             for n in names:
                 if n not in have:
                     ps.append({"name": n, "in": "path", "required": True, "schema": {"type": "string"}})
