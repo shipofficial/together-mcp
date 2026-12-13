@@ -1,0 +1,108 @@
+# Together AI curated MCP server (demo). 22 tools: 15 read, 5 write, 2 destructive.
+name: together-mcp
+display_name: Together AI
+vendor: Together AI
+version: 0.1.0
+spec: https://docs.together.ai/openapi.yaml
+env_prefix: TOGETHER
+tool_prefix: together
+timeout_s: 120          # chat completions and fine-tune creation can be slow
+repository: https://github.com/shipofficial/together-mcp
+registry_name: io.github.shipofficial/together-mcp
+notice: "Unofficial demo server. Not affiliated with or endorsed by Together AI."
+instructions: >-
+  Together AI hosts open-source models for inference, fine-tuning, batch processing and dedicated deployments.
+  Model names look like meta-llama/Llama-3.3-70B-Instruct-Turbo. Fine-tune ids start with ft-, file ids with file-.
+  Read tools are free. Inference and job tools (together_create_chat_completion, together_create_embeddings, together_rerank,
+  together_create_fine_tune, together_create_batch) consume paid credits and therefore need TOGETHER_ENABLE_WRITES=1.
+  Typical flow: upload a file (outside this server), create a fine-tune with its file id, then poll together_get_fine_tune and together_list_fine_tune_events.
+auth:
+  - {type: bearer, token_env: TOGETHER_API_KEY}
+schema: {max_props: 14, max_enum: 15, desc_len: 120, body_depth: 1}
+response: {max_items: 50}
+tools:
+  # ---------- identity & billing (read)
+  - operation: GET /v3/whoami
+    name: get_whoami
+    description: Return the account and organization the API key belongs to.
+    when_to_use: verifying credentials or finding the organization id used by billing tools.
+  - operation: GET /v1/billing/usage
+    name: get_billing_usage
+    description: Get billed usage for a month (YYYY-MM) with optional daily or monthly granularity and pagination.
+    when_to_use: the user asks what they spent or which products drive cost.
+  # ---------- fine-tuning (read)
+  - operation: GET /v1/fine-tunes
+    name: list_fine_tunes
+    description: List fine-tuning jobs with status, base model, output model name and creation time.
+  - operation: GET /v1/fine-tunes/{id}
+    name: get_fine_tune
+    description: Get one fine-tuning job by id (ft-...), with status, hyperparameters, training files and resulting model.
+  - operation: GET /v1/fine-tunes/{id}/events
+    name: list_fine_tune_events
+    description: List the progress events of one fine-tuning job (queued, training steps, completed or error messages).
+    when_to_use: a fine-tune looks stuck or failed and you need the reason.
+  - operation: GET /v1/fine-tunes/{id}/checkpoints
+    name: list_fine_tune_checkpoints
+    description: List the saved checkpoints of one fine-tuning job so a specific step can be deployed.
+  # ---------- files & batches (read)
+  - operation: GET /v1/files
+    name: list_files
+    description: List uploaded files (training data, batch inputs and outputs) with size, purpose and processing status.
+  - operation: GET /v1/files/{id}
+    name: get_file
+    description: Get metadata for one uploaded file by id (file-...).
+  - operation: GET /v1/batches
+    name: list_batches
+    description: List batch inference jobs with status, endpoint and progress counts.
+  - operation: GET /v1/batches/{id}
+    name: get_batch
+    description: Get one batch job by id including status, input file id and output or error file ids.
+  # ---------- evaluations & deployments (read)
+  - operation: GET /v1/evaluation
+    name: list_evaluations
+    description: List model evaluation jobs, optionally filtered by status.
+  - operation: GET /v1/evaluation/{id}/status
+    name: get_evaluation_status
+    description: Get the current status and results summary of one evaluation job.
+  - operation: GET /v1/deployments
+    name: list_deployments
+    description: List dedicated container deployments with status, image and replica counts.
+  - operation: GET /v1/deployments/{id}
+    name: get_deployment
+    description: Get one dedicated deployment by id with its configuration, status and replica states.
+  - operation: GET /v1/deployments/{id}/logs
+    name: get_deployment_logs
+    description: Fetch recent logs of a deployment, optionally for one replica or revision.
+    when_to_use: debugging a failing or crash-looping deployment.
+  # ---------- writes: paid inference and jobs (need TOGETHER_ENABLE_WRITES=1)
+  - operation: POST /v1/chat/completions
+    name: create_chat_completion
+    description: Run a chat completion on any Together-hosted model. Costs tokens. Streaming is disabled.
+    body_fields: [model, messages, max_tokens, temperature, top_p, stop, seed, response_format, reasoning_effort]
+    annotations: {read_only: false, destructive: false, idempotent: false}
+  - operation: POST /v1/embeddings
+    name: create_embeddings
+    description: Create vector embeddings for one string or a list of strings with an embedding model.
+    annotations: {read_only: false, destructive: false, idempotent: true}
+  - operation: POST /v1/rerank
+    name: rerank_documents
+    description: Rerank a list of documents by relevance to a query with a rerank model and return the top matches.
+    body_fields: [model, query, documents, top_n, return_documents]
+    annotations: {read_only: false, destructive: false, idempotent: true}
+  - operation: POST /v1/batches
+    name: create_batch
+    description: Start a batch inference job from an uploaded JSONL file of requests (about half the price of real-time calls).
+    when_to_use: large offline workloads; upload the input file first and pass its file id.
+  - operation: POST /v1/fine-tunes
+    name: create_fine_tune
+    description: Start a fine-tuning job on a base model with a training file id. Training is billed per token processed.
+    body_fields: [training_file, model, validation_file, n_epochs, learning_rate, batch_size, suffix, training_method, training_type, n_checkpoints, lr_scheduler, warmup_ratio]
+    when_to_use: the user explicitly asks to train a model; confirm model, file and epochs first.
+  # ---------- destructive (need TOGETHER_ENABLE_WRITES=1 and TOGETHER_ENABLE_DESTRUCTIVE=1)
+  - operation: POST /v1/fine-tunes/{id}/cancel
+    name: cancel_fine_tune
+    description: Cancel a running or queued fine-tuning job. Training progress beyond the last checkpoint is lost.
+    annotations: {destructive: true, idempotent: true}
+  - operation: DELETE /v1/files/{id}
+    name: delete_file
+    description: Permanently delete an uploaded file. Jobs that reference it later will fail.

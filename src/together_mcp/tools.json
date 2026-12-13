@@ -1,0 +1,1313 @@
+{
+ "server": {
+  "name": "together-mcp",
+  "display_name": "Together AI",
+  "version": "0.1.0",
+  "vendor": "Together AI",
+  "env_prefix": "TOGETHER",
+  "base_url": "https://api.together.ai",
+  "instructions": "Together AI hosts open-source models for inference, fine-tuning, batch processing and dedicated deployments. Model names look like meta-llama/Llama-3.3-70B-Instruct-Turbo. Fine-tune ids start with ft-, file ids with file-. Read tools are free. Inference and job tools (together_create_chat_completion, together_create_embeddings, together_rerank, together_create_fine_tune, together_create_batch) consume paid credits and therefore need TOGETHER_ENABLE_WRITES=1. Typical flow: upload a file (outside this server), create a fine-tune with its file id, then poll together_get_fine_tune and together_list_fine_tune_events.",
+  "rate_limit_rps": null,
+  "timeout_s": 120
+ },
+ "auth": [
+  {
+   "type": "bearer",
+   "token_env": "TOGETHER_API_KEY"
+  }
+ ],
+ "tools": [
+  {
+   "name": "together_get_whoami",
+   "title": "Get whoami",
+   "description": "Return the account and organization the API key belongs to. Use when: verifying credentials or finding the organization id used by billing tools.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "tier": "read",
+   "http": {
+    "method": "GET",
+    "path": "/v3/whoami",
+    "params": [],
+    "body": null,
+    "operationId": "whoami"
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "together_get_billing_usage",
+   "title": "Get billing usage",
+   "description": "Get billed usage for a month (YYYY-MM) with optional daily or monthly granularity and pagination. Use when: the user asks what they spent or which products drive cost.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "month": {
+      "type": "string",
+      "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+      "description": "Billing month in YYYY-MM format. Defaults to the current month, which returns data through yesterday (daily) or the las…"
+     },
+     "organization_id": {
+      "type": "string"
+     },
+     "granularity": {
+      "type": "string",
+      "enum": [
+       "day",
+       "hour"
+      ],
+      "default": "day",
+      "description": "Time window size for rows. 'hour' returns ~24x more rows than 'day'."
+     },
+     "limit": {
+      "type": "integer",
+      "default": 100,
+      "minimum": 1,
+      "maximum": 1000,
+      "description": "Maximum number of time windows per page (max 1000)."
+     },
+     "after": {
+      "type": "string",
+      "description": "Opaque cursor from a previous response's `next_cursor`. Only valid for the month and granularity it was issued for. Cur…"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "tier": "read",
+   "http": {
+    "method": "GET",
+    "path": "/v1/billing/usage",
+    "params": [
+     {
+      "arg": "month",
+      "in": "query",
+      "name": "month",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "organization_id",
+      "in": "query",
+      "name": "organization_id",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "granularity",
+      "in": "query",
+      "name": "granularity",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "limit",
+      "in": "query",
+      "name": "limit",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "after",
+      "in": "query",
+      "name": "after",
+      "style": null,
+      "explode": null
+     }
+    ],
+    "body": null,
+    "operationId": "getBillingUsage"
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "together_list_fine_tunes",
+   "title": "List fine tunes",
+   "description": "List fine-tuning jobs with status, base model, output model name and creation time.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "tier": "read",
+   "http": {
+    "method": "GET",
+    "path": "/v1/fine-tunes",
+    "params": [],
+    "body": null,
+    "operationId": null
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "together_get_fine_tune",
+   "title": "Get fine tune",
+   "description": "Get one fine-tuning job by id (ft-...), with status, hyperparameters, training files and resulting model.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "The ID of the job to retrieve"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "tier": "read",
+   "http": {
+    "method": "GET",
+    "path": "/v1/fine-tunes/{id}",
+    "params": [
+     {
+      "arg": "id",
+      "in": "path",
+      "name": "id",
+      "style": null,
+      "explode": null
+     }
+    ],
+    "body": null,
+    "operationId": null
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "together_list_fine_tune_events",
+   "title": "List fine tune events",
+   "description": "List the progress events of one fine-tuning job (queued, training steps, completed or error messages). Use when: a fine-tune looks stuck or failed and you need the reason.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "The ID of the fine-tune job to list events for"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "tier": "read",
+   "http": {
+    "method": "GET",
+    "path": "/v1/fine-tunes/{id}/events",
+    "params": [
+     {
+      "arg": "id",
+      "in": "path",
+      "name": "id",
+      "style": null,
+      "explode": null
+     }
+    ],
+    "body": null,
+    "operationId": null
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "together_list_fine_tune_checkpoints",
+   "title": "List fine tune checkpoints",
+   "description": "List the saved checkpoints of one fine-tuning job so a specific step can be deployed.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "The ID of the fine-tune job to list checkpoints for"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "tier": "read",
+   "http": {
+    "method": "GET",
+    "path": "/v1/fine-tunes/{id}/checkpoints",
+    "params": [
+     {
+      "arg": "id",
+      "in": "path",
+      "name": "id",
+      "style": null,
+      "explode": null
+     }
+    ],
+    "body": null,
+    "operationId": null
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "together_list_files",
+   "title": "List files",
+   "description": "List uploaded files (training data, batch inputs and outputs) with size, purpose and processing status.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "tier": "read",
+   "http": {
+    "method": "GET",
+    "path": "/v1/files",
+    "params": [],
+    "body": null,
+    "operationId": null
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "together_get_file",
+   "title": "Get file",
+   "description": "Get metadata for one uploaded file by id (file-...).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "The ID of the file to retrieve"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "tier": "read",
+   "http": {
+    "method": "GET",
+    "path": "/v1/files/{id}",
+    "params": [
+     {
+      "arg": "id",
+      "in": "path",
+      "name": "id",
+      "style": null,
+      "explode": null
+     }
+    ],
+    "body": null,
+    "operationId": null
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "together_list_batches",
+   "title": "List batches",
+   "description": "List batch inference jobs with status, endpoint and progress counts.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "tier": "read",
+   "http": {
+    "method": "GET",
+    "path": "/v1/batches",
+    "params": [],
+    "body": null,
+    "operationId": null
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "together_get_batch",
+   "title": "Get batch",
+   "description": "Get one batch job by id including status, input file id and output or error file ids.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "The ID of the batch job to retrieve"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "tier": "read",
+   "http": {
+    "method": "GET",
+    "path": "/v1/batches/{id}",
+    "params": [
+     {
+      "arg": "id",
+      "in": "path",
+      "name": "id",
+      "style": null,
+      "explode": null
+     }
+    ],
+    "body": null,
+    "operationId": null
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "together_list_evaluations",
+   "title": "List evaluations",
+   "description": "List model evaluation jobs, optionally filtered by status.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "integer",
+      "default": 10
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "tier": "read",
+   "http": {
+    "method": "GET",
+    "path": "/v1/evaluation",
+    "params": [
+     {
+      "arg": "status",
+      "in": "query",
+      "name": "status",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "limit",
+      "in": "query",
+      "name": "limit",
+      "style": null,
+      "explode": null
+     }
+    ],
+    "body": null,
+    "operationId": null
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "together_get_evaluation_status",
+   "title": "Get evaluation status",
+   "description": "Get the current status and results summary of one evaluation job.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "tier": "read",
+   "http": {
+    "method": "GET",
+    "path": "/v1/evaluation/{id}/status",
+    "params": [
+     {
+      "arg": "id",
+      "in": "path",
+      "name": "id",
+      "style": null,
+      "explode": null
+     }
+    ],
+    "body": null,
+    "operationId": null
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "together_list_deployments",
+   "title": "List deployments",
+   "description": "List dedicated container deployments with status, image and replica counts.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "tier": "read",
+   "http": {
+    "method": "GET",
+    "path": "/v1/deployments",
+    "params": [],
+    "body": null,
+    "operationId": null
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "together_get_deployment",
+   "title": "Get deployment",
+   "description": "Get one dedicated deployment by id with its configuration, status and replica states.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Deployment ID or name"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "tier": "read",
+   "http": {
+    "method": "GET",
+    "path": "/v1/deployments/{id}",
+    "params": [
+     {
+      "arg": "id",
+      "in": "path",
+      "name": "id",
+      "style": null,
+      "explode": null
+     }
+    ],
+    "body": null,
+    "operationId": null
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "together_get_deployment_logs",
+   "title": "Get deployment logs",
+   "description": "Fetch recent logs of a deployment, optionally for one replica or revision. Use when: debugging a failing or crash-looping deployment.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Deployment ID or name"
+     },
+     "replica_id": {
+      "type": "string",
+      "description": "Replica ID to filter logs"
+     },
+     "version": {
+      "type": "string",
+      "description": "Deployment image version (tag or last 4 characters of image digest) to filter logs"
+     },
+     "revision": {
+      "type": "string",
+      "description": "Deployment revision (UUID) to filter logs"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "tier": "read",
+   "http": {
+    "method": "GET",
+    "path": "/v1/deployments/{id}/logs",
+    "params": [
+     {
+      "arg": "id",
+      "in": "path",
+      "name": "id",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "replica_id",
+      "in": "query",
+      "name": "replica_id",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "version",
+      "in": "query",
+      "name": "version",
+      "style": null,
+      "explode": null
+     },
+     {
+      "arg": "revision",
+      "in": "query",
+      "name": "revision",
+      "style": null,
+      "explode": null
+     }
+    ],
+    "body": null,
+    "operationId": null
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "together_create_chat_completion",
+   "title": "Create chat completion",
+   "description": "Run a chat completion on any Together-hosted model. Costs tokens. Streaming is disabled. Writes data; confirm intent with the user first.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "messages": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": true,
+       "description": "ChatCompletionSystemMessageParam with fields: content, role, name (one of 4 variants; first shown)"
+      },
+      "description": "A list of messages comprising the conversation so far."
+     },
+     "model": {
+      "type": "string",
+      "description": "The name of the model to query.<br> <br> [See all of Together AI's chat models](https://docs.together.ai/docs/serverles…"
+     },
+     "max_tokens": {
+      "type": "integer",
+      "description": "The maximum number of tokens to generate."
+     },
+     "stop": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "A list of string sequences that truncate (stop) inference text output. For example, \"</s>\" stops generation as soon as…"
+     },
+     "temperature": {
+      "type": "number",
+      "description": "A decimal number from 0-1 that determines the degree of randomness in the response. A temperature less than 1 favors mo…"
+     },
+     "top_p": {
+      "type": "number",
+      "description": "A percentage (also called the nucleus parameter) that's used to dynamically adjust the number of choices for each predi…"
+     },
+     "seed": {
+      "type": "integer",
+      "description": "Seed value for reproducibility."
+     },
+     "response_format": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "An object specifying the format that the model must output. Setting to `{ \"type\": \"json_schema\", \"json_schema\": {...} }…"
+     },
+     "reasoning_effort": {
+      "type": "string",
+      "enum": [
+       "low",
+       "medium",
+       "high"
+      ],
+      "description": "Controls the level of reasoning effort the model should apply when generating responses. Higher values may result in mo…"
+     }
+    },
+    "required": [
+     "messages",
+     "model"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "tier": "write",
+   "http": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "params": [],
+    "body": {
+     "mode": "fields",
+     "content_type": "application/json",
+     "fields": [
+      {
+       "arg": "messages",
+       "name": "messages"
+      },
+      {
+       "arg": "model",
+       "name": "model"
+      },
+      {
+       "arg": "max_tokens",
+       "name": "max_tokens"
+      },
+      {
+       "arg": "stop",
+       "name": "stop"
+      },
+      {
+       "arg": "temperature",
+       "name": "temperature"
+      },
+      {
+       "arg": "top_p",
+       "name": "top_p"
+      },
+      {
+       "arg": "seed",
+       "name": "seed"
+      },
+      {
+       "arg": "response_format",
+       "name": "response_format"
+      },
+      {
+       "arg": "reasoning_effort",
+       "name": "reasoning_effort"
+      }
+     ]
+    },
+    "operationId": "chat-completions"
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "together_create_embeddings",
+   "title": "Create embeddings",
+   "description": "Create vector embeddings for one string or a list of strings with an embedding model. Writes data; confirm intent with the user first.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "model": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "WhereIsAI/UAE-Large-V1",
+         "BAAI/bge-large-en-v1.5",
+         "BAAI/bge-base-en-v1.5",
+         "togethercomputer/m2-bert-80M-8k-retrieval"
+        ]
+       },
+       {
+        "type": "string"
+       }
+      ],
+      "description": "The name of the embedding model to use.<br> <br> [See all of Together AI's embedding models](https://docs.together.ai/d…"
+     },
+     "input": {
+      "type": "string",
+      "description": "A string providing the text for the model to embed. (one of 2 variants; first shown)"
+     }
+    },
+    "required": [
+     "model",
+     "input"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "tier": "write",
+   "http": {
+    "method": "POST",
+    "path": "/v1/embeddings",
+    "params": [],
+    "body": {
+     "mode": "fields",
+     "content_type": "application/json",
+     "fields": [
+      {
+       "arg": "model",
+       "name": "model"
+      },
+      {
+       "arg": "input",
+       "name": "input"
+      }
+     ]
+    },
+    "operationId": "embeddings"
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "together_rerank_documents",
+   "title": "Rerank documents",
+   "description": "Rerank a list of documents by relevance to a query with a rerank model and return the top matches. Writes data; confirm intent with the user first.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "model": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "Salesforce/Llama-Rank-v1"
+        ]
+       },
+       {
+        "type": "string"
+       }
+      ],
+      "description": "The model to be used for the rerank request.<br> <br> [See all of Together AI's rerank models](https://docs.together.ai…"
+     },
+     "query": {
+      "type": "string",
+      "description": "The search query to be used for ranking."
+     },
+     "documents": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": true
+      },
+      "description": "List of documents, which can be either strings or objects. (one of 2 variants; first shown)"
+     },
+     "top_n": {
+      "type": "integer",
+      "description": "The number of top results to return."
+     },
+     "return_documents": {
+      "type": "boolean",
+      "description": "Whether to return supplied documents with the response."
+     }
+    },
+    "required": [
+     "model",
+     "query",
+     "documents"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "tier": "write",
+   "http": {
+    "method": "POST",
+    "path": "/v1/rerank",
+    "params": [],
+    "body": {
+     "mode": "fields",
+     "content_type": "application/json",
+     "fields": [
+      {
+       "arg": "model",
+       "name": "model"
+      },
+      {
+       "arg": "query",
+       "name": "query"
+      },
+      {
+       "arg": "documents",
+       "name": "documents"
+      },
+      {
+       "arg": "top_n",
+       "name": "top_n"
+      },
+      {
+       "arg": "return_documents",
+       "name": "return_documents"
+      }
+     ]
+    },
+    "operationId": "rerank"
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "together_create_batch",
+   "title": "Create batch",
+   "description": "Start a batch inference job from an uploaded JSONL file of requests (about half the price of real-time calls). Writes data; confirm intent with the user first. Use when: large offline workloads; upload the input file first and pass its file id.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "endpoint": {
+      "type": "string",
+      "enum": [
+       "/v1/chat/completions",
+       "/v1/audio/transcriptions",
+       "/v1/audio/translations"
+      ],
+      "description": "The endpoint to use for batch processing. Each line of the uploaded input file is dispatched against this endpoint. - `…"
+     },
+     "input_file_id": {
+      "type": "string",
+      "description": "ID of the uploaded input file containing batch requests"
+     },
+     "completion_window": {
+      "type": "string",
+      "description": "Time window for batch completion (optional)"
+     },
+     "priority": {
+      "type": "integer",
+      "description": "Priority for batch processing (optional)"
+     },
+     "model_id": {
+      "type": "string",
+      "description": "Model to use for processing batch requests"
+     }
+    },
+    "required": [
+     "endpoint",
+     "input_file_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "tier": "write",
+   "http": {
+    "method": "POST",
+    "path": "/v1/batches",
+    "params": [],
+    "body": {
+     "mode": "fields",
+     "content_type": "application/json",
+     "fields": [
+      {
+       "arg": "endpoint",
+       "name": "endpoint"
+      },
+      {
+       "arg": "input_file_id",
+       "name": "input_file_id"
+      },
+      {
+       "arg": "completion_window",
+       "name": "completion_window"
+      },
+      {
+       "arg": "priority",
+       "name": "priority"
+      },
+      {
+       "arg": "model_id",
+       "name": "model_id"
+      }
+     ]
+    },
+    "operationId": null
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "together_create_fine_tune",
+   "title": "Create fine tune",
+   "description": "Start a fine-tuning job on a base model with a training file id. Training is billed per token processed. Writes data; confirm intent with the user first. Use when: the user explicitly asks to train a model; confirm model, file and epochs first.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "training_file": {
+      "type": "string",
+      "description": "File-ID of a training file uploaded to the Together API"
+     },
+     "validation_file": {
+      "type": "string",
+      "description": "File-ID of a validation file uploaded to the Together API"
+     },
+     "model": {
+      "type": "string",
+      "description": "Name of the base model to run fine-tune job on"
+     },
+     "n_epochs": {
+      "type": "integer",
+      "default": 1,
+      "description": "Number of complete passes through the training dataset (higher values may improve results but increase cost and risk of…"
+     },
+     "n_checkpoints": {
+      "type": "integer",
+      "default": 1,
+      "description": "Number of intermediate model versions saved during training for evaluation"
+     },
+     "batch_size": {
+      "default": "max",
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "string",
+        "enum": [
+         "max"
+        ]
+       }
+      ],
+      "description": "Number of training examples processed together (larger batches use more memory but may train faster). Defaults to \"max\"…"
+     },
+     "learning_rate": {
+      "type": "number",
+      "default": 1e-05,
+      "description": "Controls how quickly the model adapts to new information (too high may cause instability, too low may slow convergence)"
+     },
+     "lr_scheduler": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "LRScheduler with fields: lr_scheduler_type, lr_scheduler_args"
+     },
+     "warmup_ratio": {
+      "type": "number",
+      "default": 0.0,
+      "description": "The percent of steps at the start of training to linearly increase the learning rate."
+     },
+     "suffix": {
+      "type": "string",
+      "description": "Suffix to add to your fine-tuned model name. Must be at most 64 characters long."
+     },
+     "training_method": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "The training method to use. 'sft' for Supervised Fine-Tuning or 'dpo' for Direct Preference Optimization. (one of 2 var…"
+     },
+     "training_type": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "The training type to use. Defaults to LoRA if not provided. (one of 2 variants; first shown)"
+     }
+    },
+    "required": [
+     "training_file",
+     "model"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "tier": "write",
+   "http": {
+    "method": "POST",
+    "path": "/v1/fine-tunes",
+    "params": [],
+    "body": {
+     "mode": "fields",
+     "content_type": "application/json",
+     "fields": [
+      {
+       "arg": "training_file",
+       "name": "training_file"
+      },
+      {
+       "arg": "validation_file",
+       "name": "validation_file"
+      },
+      {
+       "arg": "model",
+       "name": "model"
+      },
+      {
+       "arg": "n_epochs",
+       "name": "n_epochs"
+      },
+      {
+       "arg": "n_checkpoints",
+       "name": "n_checkpoints"
+      },
+      {
+       "arg": "batch_size",
+       "name": "batch_size"
+      },
+      {
+       "arg": "learning_rate",
+       "name": "learning_rate"
+      },
+      {
+       "arg": "lr_scheduler",
+       "name": "lr_scheduler"
+      },
+      {
+       "arg": "warmup_ratio",
+       "name": "warmup_ratio"
+      },
+      {
+       "arg": "suffix",
+       "name": "suffix"
+      },
+      {
+       "arg": "training_method",
+       "name": "training_method"
+      },
+      {
+       "arg": "training_type",
+       "name": "training_type"
+      }
+     ]
+    },
+    "operationId": null
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "together_cancel_fine_tune",
+   "title": "Cancel fine tune",
+   "description": "Cancel a running or queued fine-tuning job. Training progress beyond the last checkpoint is lost. DESTRUCTIVE: changes or deletes existing data; confirm with the user first.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Fine-tune ID to cancel. A string that starts with `ft-`."
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "tier": "destructive",
+   "http": {
+    "method": "POST",
+    "path": "/v1/fine-tunes/{id}/cancel",
+    "params": [
+     {
+      "arg": "id",
+      "in": "path",
+      "name": "id",
+      "style": null,
+      "explode": null
+     }
+    ],
+    "body": null,
+    "operationId": null
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  },
+  {
+   "name": "together_delete_file",
+   "title": "Delete file",
+   "description": "Permanently delete an uploaded file. Jobs that reference it later will fail. DESTRUCTIVE: changes or deletes existing data; confirm with the user first.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "The ID of the file to delete"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "tier": "destructive",
+   "http": {
+    "method": "DELETE",
+    "path": "/v1/files/{id}",
+    "params": [
+     {
+      "arg": "id",
+      "in": "path",
+      "name": "id",
+      "style": null,
+      "explode": null
+     }
+    ],
+    "body": null,
+    "operationId": null
+   },
+   "response": {
+    "max_items": 50,
+    "drop_fields": []
+   }
+  }
+ ],
+ "source": {
+  "source": "https://docs.together.ai/openapi.yaml",
+  "raw_sha256": "b35a14d1ffb3b2825f7fa558f1614a0ecb0927b73ae8ae849a467d226814de5d",
+  "canonical_sha256": "f5e83175794659e2a2e737996300c6d8c5bd6a65ff1d2f90a8761fc35f2b7a7a",
+  "bytes": 1043169,
+  "original_format": "openapi-3.1.0",
+  "operation_count": 197,
+  "spec_title": "Together APIs",
+  "spec_version": "2.0.0",
+  "total_operations": 197,
+  "selected_operations": 22,
+  "compaction": {
+   "collapsed_objects": 5,
+   "dropped_props": 33,
+   "capped_enums": 0
+  }
+ }
+}

@@ -1,0 +1,47 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install server and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e . pytest pyyaml
+      - name: Branding / placeholder check
+        run: |
+          if grep -rInE "YOUR-ORG|your-org|YOUR_ORG" --exclude-dir=.git --exclude-dir=spec . ; then
+            echo "placeholder found"; exit 1
+          fi
+          python -c "import json; sj=json.load(open('server.json')); assert sj['name']=='io.github.shipofficial/together-mcp', sj['name']; assert sj['repository']['url']=='https://github.com/shipofficial/together-mcp'"
+          grep -qF "mcp-name: io.github.shipofficial/together-mcp" README.md || { echo "README missing mcp-name marker"; exit 1; }
+      - name: Smoke tests
+        run: pytest -q tests
+      - name: Full mock-API harness (scorecard)
+        run: |
+          mkdir -p reports
+          PYTHONPATH=. python harness/run.py --server-dir . --spec spec/openapi.yaml --out reports
+          python -c "import json; c=json.load(open('reports/scorecard.json')); print(c.get('tests')); assert c['tests']['failed']==0"
+      - name: Build wheel
+        run: pip install build && python -m build
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scorecard-py${{ matrix.python-version }}
+          path: reports/
