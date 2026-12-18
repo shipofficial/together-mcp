@@ -26,7 +26,7 @@ jobs:
           pip install -e . pytest pyyaml
       - name: Branding / placeholder check
         run: |
-          if grep -rInE "YOUR-ORG|your-org|YOUR_ORG" --exclude-dir=.git --exclude-dir=spec . ; then
+          if grep -rInE "YOUR[-]ORG|your[-]org|YOUR[_]ORG" --exclude-dir=.git --exclude-dir=spec . ; then
             echo "placeholder found"; exit 1
           fi
           python -c "import json; sj=json.load(open('server.json')); assert sj['name']=='dev.shipofficial/together', sj['name']; assert sj['remotes'][0]['url']=='https://mcp.shipofficial.dev/together/mcp'"
