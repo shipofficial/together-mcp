@@ -1,4 +1,6 @@
 # Together AI MCP Server
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-shipofficial-together-mcp-bde0911b/badge.svg)](https://www.tensorblock.co/mcp/servers/github-shipofficial-together-mcp-bde0911b)
+
 
 > Unofficial demo server. Not affiliated with or endorsed by Together AI.
 
