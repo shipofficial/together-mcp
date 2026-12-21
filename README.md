@@ -1,5 +1,6 @@
 # Together AI MCP Server
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-shipofficial-together-mcp-bde0911b/badge.svg)](https://www.tensorblock.co/mcp/servers/github-shipofficial-together-mcp-bde0911b)
+[![shipofficial/together-mcp MCP server](https://glama.ai/mcp/servers/shipofficial/together-mcp/badges/score.svg)](https://glama.ai/mcp/servers/shipofficial/together-mcp)
 
 
 > Unofficial demo server. Not affiliated with or endorsed by Together AI.
@@ -136,6 +137,10 @@ The harness starts a local mock API generated from the pinned OpenAPI spec snaps
 stdio and Streamable HTTP, invokes every tool, and checks safety, schema and packaging rules. It uses no vendor keys.
 `harness/`, `mcpgen/` and `monitor/specdiff.py` are the ShipOfficial toolchain (see https://github.com/shipofficial/mcpgen).
 CI (`.github/workflows/ci.yml`) runs the same checks on Python 3.11-3.13.
+
+## Glama listing
+
+This server is listed on Glama: [shipofficial/together-mcp on Glama](https://glama.ai/mcp/servers/shipofficial/together-mcp). The listing shows the server's tools and its Glama quality score, and lets you test the server online with [MCP Inspector](https://glama.ai/mcp/inspector). The hosted remote endpoint is listed as a Glama connector: [dev.shipofficial/together](https://glama.ai/mcp/connectors/dev.shipofficial/together).
 
 ## Maintainer
 Maintained by [ShipOfficial](https://shipofficial.dev) · repository: https://github.com/shipofficial/together-mcp · registry name: `dev.shipofficial/together` · hosted endpoint: `https://mcp.shipofficial.dev/together/mcp`
